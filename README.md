@@ -16,7 +16,7 @@ would go looking, and run a tiny listener that alerts you when one is touched.
 Everything runs locally: no SaaS, no accounts, no third-party callbacks, and
 no runtime dependencies beyond the Python standard library.
 
-![Terminal recording of examples/demo.py: five decoys are planted, an intruder trips each one, and five red ALERT lines are printed, followed by the token list, the hit table and a JSON alert event](docs/img/demo.svg)
+![Terminal screenshot of examples/demo.py: five decoys are planted, an intruder trips each one, and five red ALERT lines are printed, followed by the token list, the hit table and a JSON alert event](docs/img/demo.svg)
 
 > **Defensive use only.** Plant tokens on systems, shares and repositories that
 > you own or are explicitly authorised to protect. tripwire only *records request
