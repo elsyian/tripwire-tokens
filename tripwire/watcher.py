@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import sys
 import time
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -49,12 +50,19 @@ def compare(baseline: dict[str, Any], path: str | Path) -> tuple[list[str], dict
     Returns ``(changes, new_baseline)``; ``changes`` is empty when nothing
     happened and ``new_baseline`` is ``None`` when the file is gone.
     """
-    if not os.path.exists(path):
+    try:
+        current = snapshot(path)
+    except FileNotFoundError:
         return ["deleted"], None
-    current = snapshot(path)
     changes: list[str] = []
-    if current["mtime_ns"] != baseline.get("mtime_ns") or current["size"] != baseline.get("size"):
+    if not baseline:
         current = snapshot(path, with_hash=True)
+        return ["recreated"], current
+    if current["mtime_ns"] != baseline.get("mtime_ns") or current["size"] != baseline.get("size"):
+        try:
+            current = snapshot(path, with_hash=True)
+        except FileNotFoundError:  # removed between stat and hash
+            return ["deleted"], None
         if current["sha256"] != baseline.get("sha256"):
             changes.append(f"modified (size {baseline.get('size')} -> {current['size']})")
         else:
@@ -85,7 +93,13 @@ class Watcher:
                 if not os.path.exists(token.path):
                     continue  # already alerted on deletion
                 baseline = {}
-            changes, new_baseline = compare(baseline, token.path)
+            try:
+                changes, new_baseline = compare(baseline, token.path)
+            except OSError as exc:
+                # e.g. permissions changed or the path became a directory: report
+                # on stderr and keep polling the other decoys.
+                sys.stderr.write(f"tripwire: cannot check {token.id}: {type(exc).__name__}\n")
+                continue
             if not changes:
                 continue
             detail = "; ".join(changes)
