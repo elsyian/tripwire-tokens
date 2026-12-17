@@ -61,13 +61,16 @@ class HardeningTests(unittest.TestCase):
         """Send raw bytes, return everything the server sends before closing."""
         assert self.server is not None
         port = self.server.server_address[1]
+        chunks: list[bytes] = []
         with socket.create_connection(("127.0.0.1", port), timeout=5) as sock:
-            sock.sendall(data)
-            chunks = []
+            try:
+                sock.sendall(data)
+            except ConnectionError:  # server closed early (e.g. connection cap)
+                return b""
             while True:
                 try:
                     chunk = sock.recv(65536)
-                except (ConnectionResetError, TimeoutError):
+                except (ConnectionError, TimeoutError):
                     break
                 if not chunk:
                     break
