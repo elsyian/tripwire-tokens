@@ -229,16 +229,24 @@ def _add_alert_args(p: argparse.ArgumentParser) -> None:
         "--log", default="tripwire-alerts.jsonl", help="JSON-lines alert log (default: %(default)s)"
     )
     p.add_argument("--no-log", dest="log", action="store_const", const=None, help="don't write an alert log")
-    p.add_argument("--webhook", help="POST JSON alerts to this http(s) URL (off by default)")
+    p.add_argument("--webhook", metavar="URL", help="POST JSON alerts to this http(s) URL (off by default)")
     p.add_argument(
-        "--slack-webhook", help="Slack/Mattermost-compatible incoming webhook URL (off by default)"
+        "--slack-webhook", metavar="URL", help="Slack/Mattermost-compatible incoming webhook (off by default)"
     )
     p.add_argument("--syslog", metavar="HOST[:PORT]", help="send RFC 5424 syslog over UDP (default port 514)")
-    p.add_argument("--syslog-facility", default="local0", choices=sorted(SYSLOG_FACILITIES))
+    p.add_argument(
+        "--syslog-facility",
+        metavar="NAME",
+        default="local0",
+        choices=sorted(SYSLOG_FACILITIES),
+        help="user, daemon, auth, authpriv or local0-local7 (default: %(default)s)",
+    )
     p.add_argument(
         "--syslog-severity",
+        metavar="LEVEL",
         default="warning",
         choices=sorted(SYSLOG_SEVERITIES, key=SYSLOG_SEVERITIES.__getitem__),
+        help="emerg, alert, crit, err, warning, notice or info (default: %(default)s)",
     )
 
 
@@ -268,17 +276,22 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_make)
 
     p = sub.add_parser("listen", help="run the HTTP listener + dashboard")
-    p.add_argument("--host", default="127.0.0.1")
-    p.add_argument("--port", type=int, default=8088)
+    p.add_argument("--host", default="127.0.0.1", help="address to bind (default: %(default)s)")
+    p.add_argument("--port", type=int, default=8088, help="TCP port (default: %(default)s)")
     _add_alert_args(p)
     p.add_argument(
         "--alert-burst",
         type=_positive_int,
+        metavar="N",
         default=5,
         help="max alerts per token+source IP per window; extra hits are counted, not stored (default: 5)",
     )
     p.add_argument(
-        "--alert-window", type=_positive_float, default=60.0, help="throttle window in seconds (default: 60)"
+        "--alert-window",
+        metavar="SECONDS",
+        type=_positive_float,
+        default=60.0,
+        help="throttle window in seconds (default: 60)",
     )
     p.add_argument(
         "--public-dashboard",
