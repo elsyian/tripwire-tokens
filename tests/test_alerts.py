@@ -15,6 +15,7 @@ import unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from typing import Any
+from unittest import mock
 
 from tripwire.alerts import (
     SYSLOG_SD_ID,
@@ -27,6 +28,7 @@ from tripwire.alerts import (
     redact_url,
     slack_payload,
     validate_http_url,
+    want_color,
 )
 from tripwire.registry import Hit, Token
 
@@ -74,6 +76,16 @@ class ConsoleTests(unittest.TestCase):
         self.assertNotIn("\x07", text)
         self.assertEqual(text.count("[ALERT]"), 2)  # the real one + the escaped literal text
         self.assertEqual(len(text.strip().splitlines()), 3)
+
+    def test_colour_environment_conventions(self) -> None:
+        stream = io.StringIO()
+        with mock.patch.dict(os.environ, {"FORCE_COLOR": "1"}, clear=False):
+            os.environ.pop("NO_COLOR", None)
+            self.assertTrue(want_color(stream))
+        with mock.patch.dict(os.environ, {"FORCE_COLOR": "1", "NO_COLOR": "1"}):
+            self.assertFalse(want_color(stream))
+        with mock.patch.dict(os.environ, {}, clear=True):
+            self.assertFalse(want_color(stream))  # StringIO is not a TTY
 
     def test_colour_mode(self) -> None:
         out = io.StringIO()

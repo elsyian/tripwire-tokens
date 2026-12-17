@@ -4,16 +4,21 @@ Runs entirely on 127.0.0.1 inside a temporary directory and cleans up after
 itself. Usage (from the repo root)::
 
     python examples/demo.py
+
+The temporary directory is shown as ``$TMP`` so output can be shared without
+leaking local paths or user names.
 """
 
 from __future__ import annotations
 
+import json
 import os
 import sys
 import tempfile
 import urllib.error
 import urllib.request
 from pathlib import Path
+from typing import Any, TextIO
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -34,13 +39,37 @@ def request(url: str, headers: dict[str, str]) -> int:
         return err.code
 
 
+class RedactPaths:
+    """Wrap a text stream, replacing the temp directory with ``$TMP``."""
+
+    def __init__(self, stream: TextIO, *paths: Path) -> None:
+        self._stream = stream
+        self._needles: list[str] = []
+        for path in paths:
+            for text in (str(path), str(path.resolve())):
+                self._needles += [text, json.dumps(text)[1:-1]]  # raw and JSON-escaped
+        self._needles.sort(key=len, reverse=True)
+
+    def write(self, text: str) -> int:
+        for needle in self._needles:
+            text = text.replace(needle, "$TMP")
+        return self._stream.write(text)
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._stream, name)
+
+
 def step(title: str) -> None:
     print(f"\n=== {title} ===")
 
 
 def main() -> None:
+    real_stdout = sys.stdout
     with tempfile.TemporaryDirectory() as tmp:
         tmpdir = Path(tmp)
+        sys.stdout = RedactPaths(real_stdout, tmpdir)
+        old_cwd = os.getcwd()
+        os.chdir(tmpdir)  # so `tripwire list` shows paths relative to it
         db = str(tmpdir / "tripwire.db")
         decoys = tmpdir / "decoys"
         decoys.mkdir()
@@ -154,6 +183,8 @@ def main() -> None:
         server.shutdown()
         server.server_close()
         reg.close()
+        sys.stdout = real_stdout
+        os.chdir(old_cwd)
     print("\n[demo complete - listener stopped, temp files removed]")
 
 

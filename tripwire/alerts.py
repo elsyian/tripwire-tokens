@@ -72,6 +72,18 @@ def _enable_windows_ansi() -> bool:
         return False
 
 
+def want_color(stream: TextIO) -> bool:
+    """Colour if ``FORCE_COLOR`` is set or the stream is a TTY - unless ``NO_COLOR`` is set.
+
+    Follows the https://no-color.org and https://force-color.org conventions.
+    """
+    if os.environ.get("NO_COLOR"):
+        return False
+    if os.environ.get("FORCE_COLOR"):
+        return True
+    return bool(hasattr(stream, "isatty") and stream.isatty() and _enable_windows_ansi())
+
+
 def validate_http_url(url: str) -> str:
     """Return ``url`` if it is an absolute http(s) URL, else raise ``ValueError``.
 
@@ -285,12 +297,7 @@ class AlertSink:
         self.syslog = syslog
         self.stream = stream if stream is not None else sys.stdout
         if color is None:
-            color = bool(
-                hasattr(self.stream, "isatty")
-                and self.stream.isatty()
-                and "NO_COLOR" not in os.environ
-                and _enable_windows_ansi()
-            )
+            color = want_color(self.stream)
         self.color = bool(color)
         self.webhook_timeout = webhook_timeout
         self._lock = threading.Lock()

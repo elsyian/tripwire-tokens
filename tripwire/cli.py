@@ -51,6 +51,17 @@ def _shorten_left(text: str, width: int) -> str:
     return text if len(text) <= width else "..." + text[-(width - 3) :]
 
 
+def _display_path(path: str) -> str:
+    """Show a planted path relative to the current directory when it lives below it."""
+    if not path:
+        return path
+    try:
+        rel = os.path.relpath(path)
+    except ValueError:  # different drive on Windows
+        return path
+    return path if rel.startswith("..") else rel
+
+
 # -- commands ---------------------------------------------------------------
 def cmd_make(args: argparse.Namespace) -> int:
     with Registry(args.db) as reg:
@@ -141,7 +152,7 @@ def cmd_list(args: argparse.Namespace) -> int:
             str(t.trigger_count),
             "yes" if t.active else "revoked",
             t.created[:19].replace("T", " "),
-            _shorten_left(t.path or t.meta.get("endpoint", "-"), 40),
+            _shorten_left(_display_path(t.path) or t.meta.get("endpoint", "-"), 40),
         ]
         for t in tokens
     ]

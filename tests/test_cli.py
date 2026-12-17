@@ -1,5 +1,6 @@
 import contextlib
 import io
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -118,6 +119,15 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("syslog", out)
         self.assertTrue(data.startswith(b"<129>1 "))  # local0 * 8 + alert(1)
+
+    def test_list_shows_paths_relative_to_cwd(self) -> None:
+        from tripwire.cli import _display_path
+
+        here = os.path.join(os.getcwd(), "decoys", "x.txt")
+        self.assertEqual(_display_path(here), os.path.join("decoys", "x.txt"))
+        outside = os.path.abspath(os.path.join(os.getcwd(), "..", "elsewhere.txt"))
+        self.assertEqual(_display_path(outside), outside)
+        self.assertEqual(_display_path(""), "")
 
 
 if __name__ == "__main__":
