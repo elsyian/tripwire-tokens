@@ -8,6 +8,8 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+from _util import must
+
 from tripwire import generators as gen
 from tripwire.alerts import AlertSink
 from tripwire.listener import PIXEL_GIF, candidate_secrets, make_server, serve_in_thread
@@ -60,7 +62,7 @@ class ListenerTests(unittest.TestCase):
     def test_office_suffix_url_matches(self) -> None:
         tok = self.reg.create_token("docx", "doc")
         self._req(f"/t/{tok.id}.gif")
-        self.assertEqual(self.reg.get(tok.id).trigger_count, 1)
+        self.assertEqual(must(self.reg.get(tok.id)).trigger_count, 1)
 
     def test_unknown_and_revoked_tokens_look_identical(self) -> None:
         tok = self.reg.create_token("url", "old")
@@ -68,7 +70,7 @@ class ListenerTests(unittest.TestCase):
         a = self._req(f"/t/{tok.id}")
         b = self._req("/t/deadbeefdeadbeef")
         self.assertEqual((a[0], a[1]), (b[0], b[1]))
-        self.assertEqual(self.reg.get(tok.id).trigger_count, 0)
+        self.assertEqual(must(self.reg.get(tok.id)).trigger_count, 0)
         self.assertEqual(self.out.getvalue(), "")
 
     def test_api_key_use_is_detected(self) -> None:
@@ -96,7 +98,7 @@ class ListenerTests(unittest.TestCase):
         status, body, _ = self._req("/aws/", {"Authorization": auth}, method="POST")
         self.assertEqual(status, 403)
         self.assertIn(b"InvalidClientTokenId", body)
-        self.assertEqual(self.reg.get(made.token.id).trigger_count, 1)
+        self.assertEqual(must(self.reg.get(made.token.id)).trigger_count, 1)
 
     def test_dashboard_and_hits_api(self) -> None:
         tok = self.reg.create_token("url", "dash")

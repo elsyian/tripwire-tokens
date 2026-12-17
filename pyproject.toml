@@ -61,15 +61,12 @@ extend-exclude = ["build", "dist"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "S", "N", "C4", "RUF"]
-ignore = [
-    # The listener deliberately binds to whatever --host the operator chooses
-    # (0.0.0.0 inside the container); the default is 127.0.0.1.
-    "S104",
-]
 
 [tool.ruff.lint.per-file-ignores]
-# unittest-style tests use plain asserts in helpers and fixed dummy secrets.
-"tests/**" = ["S101", "S105", "S106", "S310"]
+# Tests: plain asserts (S101), fixed dummy secrets (S105/S106), urllib calls to
+# their own 127.0.0.1 servers (S310), minidom on XML the test just generated
+# itself (S318).
+"tests/**" = ["S101", "S105", "S106", "S310", "S318"]
 # The demo talks to its own 127.0.0.1 listener with fixed URLs.
 "examples/**" = ["S310"]
 

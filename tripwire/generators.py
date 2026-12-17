@@ -223,8 +223,7 @@ _XML_DECL = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
 def _core_props(title: str) -> str:
     now = utc_now().replace("+00:00", "Z")
     return (
-        _XML_DECL
-        + "<cp:coreProperties "
+        _XML_DECL + "<cp:coreProperties "
         'xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" '
         'xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" '
         'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">'
@@ -384,7 +383,7 @@ def write_xlsx(path: PathLike, url: str, title: str) -> Path:
     return path
 
 
-def _make_office(kind: str, writer: Callable[[PathLike, str, str], Path]):
+def _make_office(kind: str, writer: Callable[[PathLike, str, str], Path]) -> Callable[..., MadeToken]:
     def make(
         registry: Registry,
         label: str,

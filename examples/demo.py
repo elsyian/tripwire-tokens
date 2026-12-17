@@ -24,11 +24,11 @@ from tripwire.registry import Registry
 from tripwire.watcher import Watcher
 
 
-def request(url: str, headers: dict) -> int:
+def request(url: str, headers: dict[str, str]) -> int:
     req = urllib.request.Request(url, headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=5) as resp:
-            return resp.status
+            return int(resp.status)
     except urllib.error.HTTPError as err:
         err.close()
         return err.code

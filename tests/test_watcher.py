@@ -5,6 +5,8 @@ import time
 import unittest
 from pathlib import Path
 
+from _util import must
+
 from tripwire import generators as gen
 from tripwire.alerts import AlertSink
 from tripwire.registry import Registry
@@ -36,7 +38,7 @@ class WatcherTests(unittest.TestCase):
         events = self.watcher.check_once()
         self.assertEqual(len(events), 1)
         self.assertIn("modified", events[0]["detail"])
-        self.assertEqual(self.reg.get(self.token.id).trigger_count, 1)
+        self.assertEqual(must(self.reg.get(self.token.id)).trigger_count, 1)
         self.assertIn("[ALERT]", self.out.getvalue())
         # Baseline was updated: the same change doesn't alert twice.
         self.assertEqual(self.watcher.check_once(), [])

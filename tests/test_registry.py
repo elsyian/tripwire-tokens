@@ -2,6 +2,8 @@ import os
 import tempfile
 import unittest
 
+from _util import must
+
 from tripwire.registry import Registry, mask
 
 
@@ -17,7 +19,7 @@ class RegistryTests(unittest.TestCase):
     def test_create_and_get(self) -> None:
         tok = self.reg.create_token("url", "finance share")
         self.assertEqual(len(tok.id), 16)
-        got = self.reg.get(tok.id)
+        got = must(self.reg.get(tok.id))
         self.assertIsNotNone(got)
         self.assertEqual(got.label, "finance share")
         self.assertTrue(got.active)
@@ -33,7 +35,7 @@ class RegistryTests(unittest.TestCase):
 
     def test_find_by_secret(self) -> None:
         tok = self.reg.create_token("api-key", "env", secret="sk_int_abc")
-        self.assertEqual(self.reg.find_by_secret("sk_int_abc").id, tok.id)
+        self.assertEqual(must(self.reg.find_by_secret("sk_int_abc")).id, tok.id)
         self.assertIsNone(self.reg.find_by_secret("other"))
         self.assertIsNone(self.reg.find_by_secret(""))
 
@@ -41,7 +43,7 @@ class RegistryTests(unittest.TestCase):
         tok = self.reg.create_token("url", "x")
         self.reg.record_hit(tok.id, source_ip="10.0.0.5", user_agent="curl/8", method="GET", path="/t/x")
         self.reg.record_hit(tok.id, source_ip="10.0.0.6")
-        self.assertEqual(self.reg.get(tok.id).trigger_count, 2)
+        self.assertEqual(must(self.reg.get(tok.id)).trigger_count, 2)
         hits = self.reg.hits(token_id=tok.id)
         self.assertEqual([h.source_ip for h in hits], ["10.0.0.6", "10.0.0.5"])
 

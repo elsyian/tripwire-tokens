@@ -7,6 +7,8 @@ import zipfile
 from pathlib import Path
 from xml.dom import minidom
 
+from _util import must
+
 from tripwire import generators as gen
 from tripwire.registry import Registry
 
@@ -28,7 +30,7 @@ class GeneratorTests(unittest.TestCase):
             made = gen.make_url(self.reg, name, base_url=BASE, output=self.dir / name)
             text = (self.dir / name).read_text(encoding="utf-8")
             self.assertIn(f"{BASE}/t/{made.token.id}", text, name)
-            self.assertEqual(self.reg.get(made.token.id).path, str((self.dir / name).resolve()))
+            self.assertEqual(must(self.reg.get(made.token.id)).path, str((self.dir / name).resolve()))
         shortcut = configparser.ConfigParser()
         shortcut.read(self.dir / "shortcut.url", encoding="utf-8")
         self.assertTrue(shortcut["InternetShortcut"]["URL"].startswith(BASE + "/t/"))
@@ -41,7 +43,7 @@ class GeneratorTests(unittest.TestCase):
         key_id = cfg["default"]["aws_access_key_id"]
         self.assertRegex(key_id, r"^AKIA[A-Z2-7]{16}$")
         self.assertEqual(len(cfg["default"]["aws_secret_access_key"]), 40)
-        tok = self.reg.find_by_secret(key_id)
+        tok = must(self.reg.find_by_secret(key_id))
         self.assertEqual(tok.id, made.token.id)
         self.assertTrue(tok.meta["watch"])
         self.assertIn("sha256", tok.meta["baseline"])
@@ -49,9 +51,9 @@ class GeneratorTests(unittest.TestCase):
     def test_api_key_env_file(self) -> None:
         made = gen.make_api_key(self.reg, "billing .env", base_url=BASE, output=self.dir / ".env")
         text = (self.dir / ".env").read_text(encoding="utf-8")
-        key = re.search(r"BILLING_API_KEY=(\S+)", text).group(1)
+        key = must(re.search(r"BILLING_API_KEY=(\S+)", text)).group(1)
         self.assertTrue(key.startswith("sk_int_"))
-        self.assertEqual(self.reg.find_by_secret(key).id, made.token.id)
+        self.assertEqual(must(self.reg.find_by_secret(key)).id, made.token.id)
         self.assertIn(f"{BASE}/api/v1", text)
 
     def _assert_valid_ooxml(self, path: Path, rels_part: str, token_id: str) -> None:
@@ -87,7 +89,7 @@ class GeneratorTests(unittest.TestCase):
         decoy = self.dir / "passwords.kdbx"
         decoy.write_bytes(os.urandom(64))
         made = gen.make_file_watch(self.reg, "keepass decoy", decoy)
-        tok = self.reg.get(made.token.id)
+        tok = must(self.reg.get(made.token.id))
         self.assertEqual(tok.kind, "file-watch")
         self.assertEqual(tok.meta["baseline"]["size"], 64)
         with self.assertRaises(FileNotFoundError):
