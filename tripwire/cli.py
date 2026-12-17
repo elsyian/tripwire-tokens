@@ -9,10 +9,12 @@ import sys
 from collections.abc import Sequence
 
 from tripwire import __version__
-from tripwire.alerts import AlertSink
+from tripwire.alerts import SYSLOG_FACILITIES, SYSLOG_SEVERITIES, AlertSink, SyslogSender, redact_url
 from tripwire.generators import DEFAULT_BASE_URL, GENERATORS, make_file_watch
 from tripwire.listener import make_server
-from tripwire.registry import Registry
+from tripwire.ratelimit import AlertThrottle
+from tripwire.registry import TOKEN_KINDS, Registry
+from tripwire.sanitize import clean_text
 from tripwire.watcher import Watcher
 
 DEFAULT_DB = os.environ.get("TRIPWIRE_DB", "tripwire.db")
@@ -29,6 +31,8 @@ def _configure_stdio() -> None:
 
 
 def _table(rows: list[list[str]], headers: list[str]) -> str:
+    # Cells can hold attacker-supplied text (paths, details): make it inert.
+    rows = [[clean_text(c) for c in row] for row in rows]
     widths = [len(h) for h in headers]
     for row in rows:
         widths = [max(w, len(c)) for w, c in zip(widths, row, strict=True)]
@@ -75,15 +79,24 @@ def cmd_make(args: argparse.Namespace) -> int:
 
 
 def cmd_listen(args: argparse.Namespace) -> int:
+    sink = _make_sink(args)
+    throttle = AlertThrottle(burst=args.alert_burst, window=args.alert_window)
     reg = Registry(args.db)
-    sink = AlertSink(log_path=args.log, webhook=args.webhook)
-    server = make_server(
-        reg, args.host, args.port, sink, public_dashboard=args.public_dashboard, trust_proxy=args.trust_proxy
-    )
+    try:
+        server = make_server(
+            reg,
+            args.host,
+            args.port,
+            sink,
+            public_dashboard=args.public_dashboard,
+            trust_proxy=args.trust_proxy,
+            throttle=throttle,
+        )
+    except OSError:
+        reg.close()
+        raise
     print(f"[*] tripwire listener on {server.url}  (dashboard: {server.url}/dashboard)")
-    if args.webhook:
-        print(f"[*] webhook alerts -> {args.webhook}")
-    print(f"[*] alert log -> {args.log}" if args.log else "[*] alert log disabled")
+    _describe_sinks(args)
     print("[*] Ctrl+C to stop")
     try:
         server.serve_forever(poll_interval=0.5)
@@ -91,21 +104,26 @@ def cmd_listen(args: argparse.Namespace) -> int:
         print("\n[*] shutting down")
     finally:
         server.server_close()
+        sink.flush(timeout=5)
         reg.close()
     return 0
 
 
 def cmd_watch(args: argparse.Namespace) -> int:
     with Registry(args.db) as reg:
-        watcher = Watcher(reg, AlertSink(log_path=args.log, webhook=args.webhook))
+        sink = _make_sink(args)
+        watcher = Watcher(reg, sink)
         tokens = watcher.watched_tokens()
         print(f"[*] watching {len(tokens)} decoy file(s), polling every {args.interval}s")
         for t in tokens:
             print(f"    {t.id}  {t.path}")
+        _describe_sinks(args)
         try:
             watcher.run(interval=args.interval, iterations=args.iterations)
         except KeyboardInterrupt:
             print("\n[*] stopped")
+        finally:
+            sink.flush(timeout=5)
     return 0
 
 
@@ -162,12 +180,55 @@ def cmd_revoke(args: argparse.Namespace) -> int:
     return 1
 
 
+def _make_sink(args: argparse.Namespace) -> AlertSink:
+    syslog = None
+    if args.syslog:
+        syslog = SyslogSender(args.syslog, facility=args.syslog_facility, severity=args.syslog_severity)
+    return AlertSink(log_path=args.log, webhook=args.webhook, slack_webhook=args.slack_webhook, syslog=syslog)
+
+
+def _describe_sinks(args: argparse.Namespace) -> None:
+    # Webhook URLs usually embed a secret token, so only the host is shown.
+    if args.webhook:
+        print(f"[*] webhook alerts -> {redact_url(args.webhook)}")
+    if args.slack_webhook:
+        print(f"[*] slack-style alerts -> {redact_url(args.slack_webhook)}")
+    if args.syslog:
+        print(f"[*] syslog (RFC 5424/UDP) -> {args.syslog}")
+    print(f"[*] alert log -> {args.log}" if args.log else "[*] alert log disabled")
+
+
+def _positive_int(value: str) -> int:
+    number = int(value)
+    if number < 1:
+        raise argparse.ArgumentTypeError("must be >= 1")
+    return number
+
+
+def _positive_float(value: str) -> float:
+    number = float(value)
+    if not number > 0:
+        raise argparse.ArgumentTypeError("must be > 0")
+    return number
+
+
 # -- parser -----------------------------------------------------------------
-def _add_log_args(p: argparse.ArgumentParser) -> None:
+def _add_alert_args(p: argparse.ArgumentParser) -> None:
     p.add_argument(
         "--log", default="tripwire-alerts.jsonl", help="JSON-lines alert log (default: %(default)s)"
     )
     p.add_argument("--no-log", dest="log", action="store_const", const=None, help="don't write an alert log")
+    p.add_argument("--webhook", help="POST JSON alerts to this http(s) URL (off by default)")
+    p.add_argument(
+        "--slack-webhook", help="Slack/Mattermost-compatible incoming webhook URL (off by default)"
+    )
+    p.add_argument("--syslog", metavar="HOST[:PORT]", help="send RFC 5424 syslog over UDP (default port 514)")
+    p.add_argument("--syslog-facility", default="local0", choices=sorted(SYSLOG_FACILITIES))
+    p.add_argument(
+        "--syslog-severity",
+        default="warning",
+        choices=sorted(SYSLOG_SEVERITIES, key=SYSLOG_SEVERITIES.__getitem__),
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -198,31 +259,42 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("listen", help="run the HTTP listener + dashboard")
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=8088)
-    p.add_argument("--webhook", help="POST JSON alerts to this URL (off by default)")
-    _add_log_args(p)
+    _add_alert_args(p)
+    p.add_argument(
+        "--alert-burst",
+        type=_positive_int,
+        default=5,
+        help="max alerts per token+source IP per window; extra hits are counted, not stored (default: 5)",
+    )
+    p.add_argument(
+        "--alert-window", type=_positive_float, default=60.0, help="throttle window in seconds (default: 60)"
+    )
     p.add_argument(
         "--public-dashboard",
         action="store_true",
         help="serve /dashboard to non-loopback clients too (not recommended)",
     )
-    p.add_argument("--trust-proxy", action="store_true", help="take the source IP from X-Forwarded-For")
+    p.add_argument(
+        "--trust-proxy",
+        action="store_true",
+        help="behind ONE reverse proxy: take the source IP from the last X-Forwarded-For entry",
+    )
     p.set_defaults(func=cmd_listen)
 
     p = sub.add_parser("watch", help="poll planted decoy files for access/modification")
     p.add_argument("--interval", type=float, default=2.0, help="seconds between polls")
-    p.add_argument("--iterations", type=int, help="stop after N polls (default: run forever)")
-    p.add_argument("--webhook", help="POST JSON alerts to this URL (off by default)")
-    _add_log_args(p)
+    p.add_argument("--iterations", type=_positive_int, help="stop after N polls (default: run forever)")
+    _add_alert_args(p)
     p.set_defaults(func=cmd_watch)
 
     p = sub.add_parser("list", help="list tokens")
     p.add_argument("--all", action="store_true", help="include revoked tokens")
-    p.add_argument("--type", help="filter by token type")
+    p.add_argument("--type", choices=TOKEN_KINDS, help="filter by token type")
     p.set_defaults(func=cmd_list)
 
     p = sub.add_parser("hits", help="show recorded hits")
     p.add_argument("--token", help="only hits for this token id")
-    p.add_argument("--limit", type=int, default=25)
+    p.add_argument("--limit", type=_positive_int, default=25)
     p.set_defaults(func=cmd_hits)
 
     p = sub.add_parser("revoke", help="deactivate a token")
@@ -237,7 +309,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         return int(args.func(args))
-    except (FileNotFoundError, ValueError) as exc:
+    except (OSError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
