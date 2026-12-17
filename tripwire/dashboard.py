@@ -3,7 +3,17 @@
 No external assets: inline CSS and a few lines of JS that poll ``/api/hits``.
 All values are inserted with ``textContent`` so attacker-controlled fields
 (user agents, paths) can never inject markup into the defender's browser.
+
+The Content-Security-Policy allows exactly the inline ``<style>`` and
+``<script>`` blocks below by SHA-256 hash (no ``'unsafe-inline'``), so even
+if markup were somehow injected it could not run script or load resources.
 """
+
+from __future__ import annotations
+
+import base64
+import hashlib
+import re
 
 DASHBOARD_HTML = """<!doctype html>
 <html lang="en">
@@ -17,13 +27,15 @@ DASHBOARD_HTML = """<!doctype html>
   * { box-sizing: border-box; }
   body { margin:0; background:var(--bg); color:var(--text);
          font:14px/1.45 ui-monospace, SFMono-Regular, Consolas, monospace; }
-  header { display:flex; align-items:baseline; gap:1rem; padding:1rem 1.5rem; border-bottom:1px solid var(--line); }
+  header { display:flex; align-items:baseline; gap:1rem; padding:1rem 1.5rem;
+           border-bottom:1px solid var(--line); }
   header h1 { margin:0; font-size:1.15rem; letter-spacing:.04em; }
   header .status { color:var(--muted); margin-left:auto; }
   main { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1.3fr); gap:1rem; padding:1rem 1.5rem; }
   @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
   section { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:1rem; }
-  h2 { margin:0 0 .75rem; font-size:.9rem; text-transform:uppercase; color:var(--muted); letter-spacing:.08em; }
+  h2 { margin:0 0 .75rem; font-size:.9rem; text-transform:uppercase; color:var(--muted);
+       letter-spacing:.08em; }
   .stats { display:flex; gap:1.5rem; margin-bottom:1rem; }
   .stat b { display:block; font-size:1.6rem; color:var(--accent); }
   table { width:100%; border-collapse:collapse; }
@@ -33,7 +45,8 @@ DASHBOARD_HTML = """<!doctype html>
   tr.hot td.count { color:var(--hot); font-weight:bold; }
   .kind { color:var(--accent); }
   ol.timeline { list-style:none; margin:0; padding:0; max-height:70vh; overflow:auto; }
-  ol.timeline li { border-left:3px solid var(--hot); padding:.4rem .75rem; margin:0 0 .6rem; background:#1d252f; }
+  ol.timeline li { border-left:3px solid var(--hot); padding:.4rem .75rem; margin:0 0 .6rem;
+                   background:#1d252f; }
   ol.timeline .meta { color:var(--muted); font-size:.85em; word-break:break-all; }
   .empty { color:var(--muted); font-style:italic; }
 </style>
@@ -115,3 +128,20 @@ setInterval(refresh, 3000);
 </body>
 </html>
 """
+
+
+def _csp_hash(tag: str) -> str:
+    match = re.search(rf"<{tag}>(.*?)</{tag}>", DASHBOARD_HTML, re.DOTALL)
+    if match is None:  # pragma: no cover - guarded by tests
+        raise RuntimeError(f"dashboard has no <{tag}> block")
+    digest = hashlib.sha256(match.group(1).encode("utf-8")).digest()
+    return "'sha256-" + base64.b64encode(digest).decode("ascii") + "'"
+
+
+DASHBOARD_CSP = (
+    "default-src 'none'; "
+    f"script-src {_csp_hash('script')}; "
+    f"style-src {_csp_hash('style')}; "
+    "connect-src 'self'; img-src 'self'; "
+    "base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+)
