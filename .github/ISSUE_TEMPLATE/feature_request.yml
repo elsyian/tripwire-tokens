@@ -1,0 +1,26 @@
+name: Feature request
+description: Suggest a new token type, alert sink or improvement.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Which attacker behaviour should it detect, or which operator pain does it remove?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+    validations:
+      required: true
+  - type: textarea
+    id: signal
+    attributes:
+      label: Signal quality
+      description: How likely is this to fire on legitimate activity (scanners, indexers, backups, link previews)?
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered

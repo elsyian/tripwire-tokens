@@ -1,0 +1,48 @@
+name: Bug report
+description: Something in tripwire doesn't work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this.
+        **Please don't file security vulnerabilities here** - use private vulnerability
+        reporting instead (see SECURITY.md). Remove real IPs, hostnames, token ids and
+        secrets from anything you paste.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. tripwire make url --label test -o x.html
+        2. tripwire listen
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Relevant output
+      description: Console output, alert log lines or tracebacks (sanitised).
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: tripwire version
+      placeholder: output of `tripwire --version`
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: OS and Python version (or Docker)
+      placeholder: e.g. Ubuntu 24.04, Python 3.12
+    validations:
+      required: true

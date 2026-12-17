@@ -18,3 +18,12 @@ decoys/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Tooling caches and coverage
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
