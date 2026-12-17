@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1018" height="1505" viewBox="0 0 1018 1505" role="img" aria-label="tripwire - end-to-end demo">
+<style>text{font-family:ui-monospace,'Cascadia Mono','SFMono-Regular',Menlo,Consolas,monospace;font-size:14px;white-space:pre}</style>
+<rect width="1018" height="1505" rx="10" fill="#1e1e2e"/>
+<path d="M0 10a10 10 0 0 1 10-10h998a10 10 0 0 1 10 10v24H0z" fill="#181825"/>
+<circle cx="18" cy="17.0" r="6" fill="#f38ba8"/>
+<circle cx="38" cy="17.0" r="6" fill="#f9e2af"/>
+<circle cx="58" cy="17.0" r="6" fill="#a6e3a1"/>
+<text x="509.0" y="22.0" fill="#6c7086" text-anchor="middle">tripwire - end-to-end demo</text>
+<text x="18" y="52" xml:space="preserve"><tspan fill="#a6e3a1">$</tspan><tspan fill="#cdd6f4"> python examples/demo.py</tspan></text>
+<text x="18" y="71" xml:space="preserve"></text>
+<text x="18" y="90" xml:space="preserve"><tspan fill="#cdd6f4">=== 1. plant some decoys ===</tspan></text>
+<text x="18" y="109" xml:space="preserve"><tspan fill="#cdd6f4">[+] created url token 7db930fa952297ce  label=&quot;IT wiki - VPN notes&quot;</tspan></text>
+<text x="18" y="128" xml:space="preserve"><tspan fill="#cdd6f4">    wrote  $TMP\decoys\vpn-notes.html</tspan></text>
+<text x="18" y="147" xml:space="preserve"><tspan fill="#cdd6f4">    trigger URL: http://127.0.0.1:63581/t/7db930fa952297ce</tspan></text>
+<text x="18" y="166" xml:space="preserve"><tspan fill="#cdd6f4">[+] created aws-creds token 214b67f1e1163dd5  label=&quot;jump box ~/.aws&quot;</tspan></text>
+<text x="18" y="185" xml:space="preserve"><tspan fill="#cdd6f4">    wrote  $TMP\decoys\credentials</tspan></text>
+<text x="18" y="204" xml:space="preserve"><tspan fill="#cdd6f4">    access key id: AKIAHS3CGHE5S4LK4SAH</tspan></text>
+<text x="18" y="223" xml:space="preserve"><tspan fill="#cdd6f4">    decoy endpoint: http://127.0.0.1:63581/aws/</tspan></text>
+<text x="18" y="242" xml:space="preserve"><tspan fill="#cdd6f4">[+] created api-key token 13322e7c46dc3650  label=&quot;billing service .env&quot;</tspan></text>
+<text x="18" y="261" xml:space="preserve"><tspan fill="#cdd6f4">    wrote  $TMP\decoys\.env</tspan></text>
+<text x="18" y="280" xml:space="preserve"><tspan fill="#cdd6f4">    api key: sk_int_6J6XXVF8tcHIEBViU19G0cNREkXSjg4h</tspan></text>
+<text x="18" y="299" xml:space="preserve"><tspan fill="#cdd6f4">    decoy endpoint: http://127.0.0.1:63581/api/v1</tspan></text>
+<text x="18" y="318" xml:space="preserve"><tspan fill="#cdd6f4">[+] created docx token d895bff420fb2432  label=&quot;HR share&quot;</tspan></text>
+<text x="18" y="337" xml:space="preserve"><tspan fill="#cdd6f4">    wrote  $TMP\decoys\Salary Review 2027.docx</tspan></text>
+<text x="18" y="356" xml:space="preserve"><tspan fill="#cdd6f4">    embedded URL: http://127.0.0.1:63581/t/d895bff420fb2432.gif</tspan></text>
+<text x="18" y="375" xml:space="preserve"><tspan fill="#cdd6f4">    best-effort: Office may block or prompt for external content</tspan></text>
+<text x="18" y="394" xml:space="preserve"><tspan fill="#cdd6f4">[+] created file-watch token 0b857ace7f20d115  label=&quot;KeePass decoy&quot;</tspan></text>
+<text x="18" y="413" xml:space="preserve"><tspan fill="#cdd6f4">    wrote  $TMP\decoys\passwords.kdbx</tspan></text>
+<text x="18" y="432" xml:space="preserve"><tspan fill="#cdd6f4">    run `tripwire watch` to monitor this file</tspan></text>
+<text x="18" y="451" xml:space="preserve"></text>
+<text x="18" y="470" xml:space="preserve"><tspan fill="#cdd6f4">=== 2. an &#x27;intruder&#x27; pokes around ===</tspan></text>
+<text x="18" y="489" xml:space="preserve"><tspan fill="#f07178" font-weight="bold">[ALERT] url token &#x27;IT wiki - VPN notes&#x27; (7db930fa952297ce) triggered</tspan></text>
+<text x="18" y="508" xml:space="preserve"><tspan fill="#f9e2af">  2026-12-17T23:10:29+00:00  from 127.0.0.1  GET /t/7db930fa952297ce</tspan></text>
+<text x="18" y="527" xml:space="preserve"><tspan fill="#cdd6f4">beacon fetched  ua: Mozilla/5.0 (Windows NT 10.0) Edge/131</tspan></text>
+<text x="18" y="546" xml:space="preserve"><tspan fill="#f07178" font-weight="bold">[ALERT] api-key token &#x27;billing service .env&#x27; (13322e7c46dc3650) triggered</tspan></text>
+<text x="18" y="565" xml:space="preserve"><tspan fill="#f9e2af">  2026-12-17T23:10:29+00:00  from 127.0.0.1  GET /api/v1/invoices</tspan></text>
+<text x="18" y="584" xml:space="preserve"><tspan fill="#cdd6f4">api-key presented to /api/v1/invoices  ua: python-requests/2.32</tspan></text>
+<text x="18" y="603" xml:space="preserve"><tspan fill="#f07178" font-weight="bold">[ALERT] aws-creds token &#x27;jump box ~/.aws&#x27; (214b67f1e1163dd5) triggered</tspan></text>
+<text x="18" y="622" xml:space="preserve"><tspan fill="#f9e2af">  2026-12-17T23:10:29+00:00  from 127.0.0.1  GET /aws/</tspan></text>
+<text x="18" y="641" xml:space="preserve"><tspan fill="#cdd6f4">aws-creds presented to /aws/  ua: aws-cli/2.17.0</tspan></text>
+<text x="18" y="660" xml:space="preserve"><tspan fill="#f07178" font-weight="bold">[ALERT] docx token &#x27;HR share&#x27; (d895bff420fb2432) triggered</tspan></text>
+<text x="18" y="679" xml:space="preserve"><tspan fill="#f9e2af">  2026-12-17T23:10:29+00:00  from 127.0.0.1  GET /t/d895bff420fb2432.gif</tspan></text>
+<text x="18" y="698" xml:space="preserve"><tspan fill="#cdd6f4">beacon fetched  ua: Microsoft Office Word 2016</tspan></text>
+<text x="18" y="717" xml:space="preserve"><tspan fill="#f07178" font-weight="bold">[ALERT] file-watch token &#x27;KeePass decoy&#x27; (0b857ace7f20d115) triggered</tspan></text>
+<text x="18" y="736" xml:space="preserve"><tspan fill="#f9e2af">  2026-12-17T23:10:29+00:00  from local  FILE $TMP\decoys\passwords.kdbx</tspan></text>
+<text x="18" y="755" xml:space="preserve"><tspan fill="#cdd6f4">modified (size 256 -&gt; 262)  ua: tripwire-watch</tspan></text>
+<text x="18" y="774" xml:space="preserve"></text>
+<text x="18" y="793" xml:space="preserve"><tspan fill="#cdd6f4">=== 3. tripwire list ===</tspan></text>
+<text x="18" y="812" xml:space="preserve"><tspan fill="#cdd6f4">ID                TYPE        LABEL                 HITS  ACTIVE  CREATED (UTC)        PLANTED AT</tspan></text>
+<text x="18" y="831" xml:space="preserve"><tspan fill="#cdd6f4">----------------  ----------  --------------------  ----  ------  -------------------  ------------------------------</tspan></text>
+<text x="18" y="850" xml:space="preserve"><tspan fill="#cdd6f4">0b857ace7f20d115  file-watch  KeePass decoy         1     yes     2026-12-17 23:10:29  decoys\passwords.kdbx</tspan></text>
+<text x="18" y="869" xml:space="preserve"><tspan fill="#cdd6f4">d895bff420fb2432  docx        HR share              1     yes     2026-12-17 23:10:29  decoys\Salary Review 2027.docx</tspan></text>
+<text x="18" y="888" xml:space="preserve"><tspan fill="#cdd6f4">13322e7c46dc3650  api-key     billing service .env  1     yes     2026-12-17 23:10:29  decoys\.env</tspan></text>
+<text x="18" y="907" xml:space="preserve"><tspan fill="#cdd6f4">214b67f1e1163dd5  aws-creds   jump box ~/.aws       1     yes     2026-12-17 23:10:29  decoys\credentials</tspan></text>
+<text x="18" y="926" xml:space="preserve"><tspan fill="#cdd6f4">7db930fa952297ce  url         IT wiki - VPN notes   1     yes     2026-12-17 23:10:29  decoys\vpn-notes.html</tspan></text>
+<text x="18" y="945" xml:space="preserve"></text>
+<text x="18" y="964" xml:space="preserve"><tspan fill="#cdd6f4">=== 4. tripwire hits ===</tspan></text>
+<text x="18" y="983" xml:space="preserve"><tspan fill="#cdd6f4">TIME (UTC)           TOKEN             LABEL                 SOURCE     METHOD  DETAIL</tspan></text>
+<text x="18" y="1002" xml:space="preserve"><tspan fill="#cdd6f4">-------------------  ----------------  --------------------  ---------  ------  -------------------------------------</tspan></text>
+<text x="18" y="1021" xml:space="preserve"><tspan fill="#cdd6f4">2026-12-17 23:10:29  0b857ace7f20d115  KeePass decoy         local      FILE    modified (size 256 -&gt; 262)</tspan></text>
+<text x="18" y="1040" xml:space="preserve"><tspan fill="#cdd6f4">2026-12-17 23:10:29  d895bff420fb2432  HR share              127.0.0.1  GET     beacon fetched</tspan></text>
+<text x="18" y="1059" xml:space="preserve"><tspan fill="#cdd6f4">2026-12-17 23:10:29  214b67f1e1163dd5  jump box ~/.aws       127.0.0.1  GET     aws-creds presented to /aws/</tspan></text>
+<text x="18" y="1078" xml:space="preserve"><tspan fill="#cdd6f4">2026-12-17 23:10:29  13322e7c46dc3650  billing service .env  127.0.0.1  GET     api-key presented to /api/v1/invoices</tspan></text>
+<text x="18" y="1097" xml:space="preserve"><tspan fill="#cdd6f4">2026-12-17 23:10:29  7db930fa952297ce  IT wiki - VPN notes   127.0.0.1  GET     beacon fetched</tspan></text>
+<text x="18" y="1116" xml:space="preserve"></text>
+<text x="18" y="1135" xml:space="preserve"><tspan fill="#cdd6f4">=== 5. alerts.jsonl (first event, pretty-printed) ===</tspan></text>
+<text x="18" y="1154" xml:space="preserve"><tspan fill="#cdd6f4">{</tspan></text>
+<text x="18" y="1173" xml:space="preserve"><tspan fill="#cdd6f4">  &quot;detail&quot;: &quot;beacon fetched&quot;,</tspan></text>
+<text x="18" y="1192" xml:space="preserve"><tspan fill="#cdd6f4">  &quot;event&quot;: &quot;tripwire.triggered&quot;,</tspan></text>
+<text x="18" y="1211" xml:space="preserve"><tspan fill="#cdd6f4">  &quot;hit_id&quot;: 1,</tspan></text>
+<text x="18" y="1230" xml:space="preserve"><tspan fill="#cdd6f4">  &quot;method&quot;: &quot;GET&quot;,</tspan></text>
+<text x="18" y="1249" xml:space="preserve"><tspan fill="#cdd6f4">  &quot;request_path&quot;: &quot;/t/7db930fa952297ce&quot;,</tspan></text>
+<text x="18" y="1268" xml:space="preserve"><tspan fill="#cdd6f4">  &quot;source_ip&quot;: &quot;127.0.0.1&quot;,</tspan></text>
+<text x="18" y="1287" xml:space="preserve"><tspan fill="#cdd6f4">  &quot;token&quot;: {</tspan></text>
+<text x="18" y="1306" xml:space="preserve"><tspan fill="#cdd6f4">    &quot;id&quot;: &quot;7db930fa952297ce&quot;,</tspan></text>
+<text x="18" y="1325" xml:space="preserve"><tspan fill="#cdd6f4">    &quot;kind&quot;: &quot;url&quot;,</tspan></text>
+<text x="18" y="1344" xml:space="preserve"><tspan fill="#cdd6f4">    &quot;label&quot;: &quot;IT wiki - VPN notes&quot;,</tspan></text>
+<text x="18" y="1363" xml:space="preserve"><tspan fill="#cdd6f4">    &quot;path&quot;: &quot;$TMP\\decoys\\vpn-notes.html&quot;</tspan></text>
+<text x="18" y="1382" xml:space="preserve"><tspan fill="#cdd6f4">  },</tspan></text>
+<text x="18" y="1401" xml:space="preserve"><tspan fill="#cdd6f4">  &quot;ts&quot;: &quot;2026-12-17T23:10:29+00:00&quot;,</tspan></text>
+<text x="18" y="1420" xml:space="preserve"><tspan fill="#cdd6f4">  &quot;user_agent&quot;: &quot;Mozilla/5.0 (Windows NT 10.0) Edge/131&quot;</tspan></text>
+<text x="18" y="1439" xml:space="preserve"><tspan fill="#cdd6f4">}</tspan></text>
+<text x="18" y="1458" xml:space="preserve"></text>
+<text x="18" y="1477" xml:space="preserve"><tspan fill="#cdd6f4">[demo complete - listener stopped, temp files removed]</tspan></text>
+</svg>

@@ -177,8 +177,9 @@ def main() -> None:
         cli(["--db", db, "list"])
         step("4. tripwire hits")
         cli(["--db", db, "hits"])
-        step("5. alerts.jsonl (first line)")
-        print((tmpdir / "alerts.jsonl").read_text(encoding="utf-8").splitlines()[0])
+        step("5. alerts.jsonl (first event, pretty-printed)")
+        first = (tmpdir / "alerts.jsonl").read_text(encoding="utf-8").splitlines()[0]
+        print(json.dumps(json.loads(first), indent=2, sort_keys=True))
 
         server.shutdown()
         server.server_close()
