@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+
+# tripwire runtime state - never commit your real registry or alert log
+*.db
+*.db-journal
+tripwire-alerts.jsonl
+decoys/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tripwire-tokens"
+version = "0.3.0"
+description = "Self-hosted honeytokens: plant decoys on systems you own and get alerted when they're touched."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Benjamin Norris" }]
+requires-python = ">=3.9"
+dependencies = []
+keywords = ["security", "honeytoken", "canary", "deception", "blue-team", "detection"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Topic :: Security",
+    "Environment :: Console",
+    "Intended Audience :: System Administrators",
+]
+
+[project.scripts]
+tripwire = "tripwire.cli:main"
+
+[tool.setuptools]
+packages = ["tripwire"]
