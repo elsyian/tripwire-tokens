@@ -25,8 +25,9 @@ class CliTests(unittest.TestCase):
         self.tmp.cleanup()
 
     def test_make_list_revoke_cycle(self) -> None:
-        code, out = run("--db", self.db, "make", "url", "--label", "finance share",
-                        "-o", str(self.dir / "q3.md"))
+        code, out = run(
+            "--db", self.db, "make", "url", "--label", "finance share", "-o", str(self.dir / "q3.md")
+        )
         self.assertEqual(code, 0)
         self.assertIn("created url token", out)
         with Registry(self.db) as reg:
@@ -55,7 +56,9 @@ class CliTests(unittest.TestCase):
         code, out = run("--db", self.db, "make", "docx", "--label", "no output")
         self.assertEqual(code, 2)
         self.assertIn("need -o", out)
-        code, out = run("--db", self.db, "make", "file-watch", "--label", "x", "-o", str(self.dir / "missing"))
+        code, out = run(
+            "--db", self.db, "make", "file-watch", "--label", "x", "-o", str(self.dir / "missing")
+        )
         self.assertEqual(code, 2)
         self.assertIn("not found", out)
 

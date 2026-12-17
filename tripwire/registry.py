@@ -9,7 +9,7 @@ import threading
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Union
+from typing import Any
 
 TOKEN_KINDS = ("url", "aws-creds", "api-key", "docx", "xlsx", "file-watch")
 
@@ -60,11 +60,11 @@ class Token:
     created: str
     secret: str = ""
     path: str = ""
-    meta: Dict[str, Any] = field(default_factory=dict)
+    meta: dict[str, Any] = field(default_factory=dict)
     trigger_count: int = 0
     active: bool = True
 
-    def to_dict(self, include_secret: bool = False) -> Dict[str, Any]:
+    def to_dict(self, include_secret: bool = False) -> dict[str, Any]:
         """Serialise to a dict; the secret is masked unless asked for."""
         data = asdict(self)
         if not include_secret and self.secret:
@@ -85,7 +85,7 @@ class Hit:
     path: str
     detail: str
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return asdict(self)
 
 
@@ -99,7 +99,7 @@ def mask(secret: str, keep: int = 4) -> str:
 class Registry:
     """Thread-safe wrapper around the tripwire SQLite database."""
 
-    def __init__(self, db_path: Union[str, Path]) -> None:
+    def __init__(self, db_path: str | Path) -> None:
         self.db_path = str(db_path)
         self._lock = threading.Lock()
         self._conn = sqlite3.connect(self.db_path, check_same_thread=False)
@@ -112,7 +112,7 @@ class Registry:
         with self._lock:
             self._conn.close()
 
-    def __enter__(self) -> "Registry":
+    def __enter__(self) -> Registry:
         return self
 
     def __exit__(self, *exc: object) -> None:
@@ -125,8 +125,8 @@ class Registry:
         label: str,
         secret: str = "",
         path: str = "",
-        meta: Optional[Dict[str, Any]] = None,
-        token_id: Optional[str] = None,
+        meta: dict[str, Any] | None = None,
+        token_id: str | None = None,
     ) -> Token:
         """Insert and return a new token."""
         if kind not in TOKEN_KINDS:
@@ -144,18 +144,25 @@ class Registry:
             self._conn.execute(
                 "INSERT INTO tokens (id, kind, label, created, secret, path, meta) "
                 "VALUES (?, ?, ?, ?, ?, ?, ?)",
-                (token.id, token.kind, token.label, token.created, token.secret,
-                 token.path, json.dumps(token.meta)),
+                (
+                    token.id,
+                    token.kind,
+                    token.label,
+                    token.created,
+                    token.secret,
+                    token.path,
+                    json.dumps(token.meta),
+                ),
             )
         return token
 
-    def get(self, token_id: str) -> Optional[Token]:
+    def get(self, token_id: str) -> Token | None:
         """Fetch a token by id (or ``None``)."""
         with self._lock:
             row = self._conn.execute("SELECT * FROM tokens WHERE id = ?", (token_id,)).fetchone()
         return _row_to_token(row) if row else None
 
-    def find_by_secret(self, secret: str) -> Optional[Token]:
+    def find_by_secret(self, secret: str) -> Token | None:
         """Fetch the token that owns a given secret (API key, access key id...)."""
         if not secret:
             return None
@@ -163,7 +170,7 @@ class Registry:
             row = self._conn.execute("SELECT * FROM tokens WHERE secret = ?", (secret,)).fetchone()
         return _row_to_token(row) if row else None
 
-    def list_tokens(self, include_revoked: bool = False, kind: Optional[str] = None) -> List[Token]:
+    def list_tokens(self, include_revoked: bool = False, kind: str | None = None) -> list[Token]:
         """Return tokens, newest first."""
         sql = "SELECT * FROM tokens"
         clauses, args = [], []  # type: List[str], List[Any]
@@ -179,12 +186,12 @@ class Registry:
             rows = self._conn.execute(sql, args).fetchall()
         return [_row_to_token(r) for r in rows]
 
-    def update_meta(self, token_id: str, meta: Dict[str, Any]) -> None:
+    def update_meta(self, token_id: str, meta: dict[str, Any]) -> None:
         """Replace a token's metadata blob."""
         with self._lock, self._conn:
             self._conn.execute("UPDATE tokens SET meta = ? WHERE id = ?", (json.dumps(meta), token_id))
 
-    def set_location(self, token_id: str, path: str, meta: Dict[str, Any]) -> None:
+    def set_location(self, token_id: str, path: str, meta: dict[str, Any]) -> None:
         """Record where a token was planted, together with its metadata."""
         with self._lock, self._conn:
             self._conn.execute(
@@ -219,10 +226,11 @@ class Registry:
                 "UPDATE tokens SET trigger_count = trigger_count + 1 WHERE id = ?", (token_id,)
             )
             hit_id = int(cur.lastrowid or 0)
-        return Hit(hit_id, token_id, ts, source_ip[:64], user_agent[:512], method[:16],
-                   path[:1024], detail[:1024])
+        return Hit(
+            hit_id, token_id, ts, source_ip[:64], user_agent[:512], method[:16], path[:1024], detail[:1024]
+        )
 
-    def hits(self, limit: int = 50, token_id: Optional[str] = None) -> List[Hit]:
+    def hits(self, limit: int = 50, token_id: str | None = None) -> list[Hit]:
         """Return the most recent hits, newest first."""
         if token_id:
             sql, args = "SELECT * FROM hits WHERE token_id = ? ORDER BY id DESC LIMIT ?", (token_id, limit)

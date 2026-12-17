@@ -25,8 +25,8 @@ import ipaddress
 import json
 import re
 import threading
+from collections.abc import Iterable
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from typing import Iterable, List, Optional, Tuple
 from urllib.parse import parse_qs, urlsplit
 
 from tripwire.alerts import AlertSink
@@ -41,9 +41,9 @@ _SIGV4_CRED = re.compile(r"Credential=([A-Z0-9]{16,128})/")
 _MAX_BODY = 64 * 1024
 
 
-def candidate_secrets(headers, query: str) -> List[str]:  # type: ignore[no-untyped-def]
+def candidate_secrets(headers, query: str) -> list[str]:  # type: ignore[no-untyped-def]
     """Pull every string that *might* be a planted secret out of a request."""
-    found: List[str] = []
+    found: list[str] = []
     auth = headers.get("Authorization", "") or ""
     scheme, _, value = auth.partition(" ")
     scheme_l = scheme.lower()
@@ -83,9 +83,9 @@ class TripwireServer(ThreadingHTTPServer):
 
     def __init__(
         self,
-        address: Tuple[str, int],
+        address: tuple[str, int],
         registry: Registry,
-        sink: Optional[AlertSink] = None,
+        sink: AlertSink | None = None,
         public_dashboard: bool = False,
         trust_proxy: bool = False,
     ) -> None:
@@ -110,7 +110,7 @@ class TripwireHandler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
     # -- plumbing ----------------------------------------------------------
-    def log_message(self, format: str, *args: object) -> None:  # noqa: A002 - stdlib signature
+    def log_message(self, format: str, *args: object) -> None:
         """Silence default stderr access logging; alerts are our log."""
 
     def _client_ip(self) -> str:
@@ -126,7 +126,9 @@ class TripwireHandler(BaseHTTPRequestHandler):
         except ValueError:
             return False
 
-    def _send(self, status: int, body: bytes, content_type: str, extra: Iterable[Tuple[str, str]] = ()) -> None:
+    def _send(
+        self, status: int, body: bytes, content_type: str, extra: Iterable[tuple[str, str]] = ()
+    ) -> None:
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
@@ -145,7 +147,7 @@ class TripwireHandler(BaseHTTPRequestHandler):
         if length:
             self.rfile.read(length)
 
-    def _trigger(self, token: Token, detail: str = "") -> Optional[Hit]:
+    def _trigger(self, token: Token, detail: str = "") -> Hit | None:
         if not token.active:
             return None
         hit = self.server.registry.record_hit(
@@ -169,7 +171,7 @@ class TripwireHandler(BaseHTTPRequestHandler):
         registry = self.server.registry
 
         # 1) Any request presenting a planted secret, on any path.
-        secret_token: Optional[Token] = None
+        secret_token: Token | None = None
         for candidate in candidate_secrets(self.headers, parts.query):
             secret_token = registry.find_by_secret(candidate)
             if secret_token:
@@ -212,9 +214,17 @@ class TripwireHandler(BaseHTTPRequestHandler):
             if path == "/api/hits":
                 self._send(200, self._hits_json(parts.query), "application/json")
             else:
-                self._send(200, DASHBOARD_HTML.encode("utf-8"), "text/html; charset=utf-8",
-                           [("Content-Security-Policy",
-                             "default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'")])
+                self._send(
+                    200,
+                    DASHBOARD_HTML.encode("utf-8"),
+                    "text/html; charset=utf-8",
+                    [
+                        (
+                            "Content-Security-Policy",
+                            "default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'",
+                        )
+                    ],
+                )
             return
 
         self._send(404, b"not found\n", "text/plain")
@@ -233,19 +243,30 @@ class TripwireHandler(BaseHTTPRequestHandler):
             t.pop("meta", None)
         return json.dumps(data).encode("utf-8")
 
-    do_GET = _handle
-    do_HEAD = _handle
-    do_POST = _handle
-    do_PUT = _handle
-    do_DELETE = _handle
-    do_PATCH = _handle
+    def do_GET(self) -> None:
+        self._handle()
+
+    def do_HEAD(self) -> None:
+        self._handle()
+
+    def do_POST(self) -> None:
+        self._handle()
+
+    def do_PUT(self) -> None:
+        self._handle()
+
+    def do_DELETE(self) -> None:
+        self._handle()
+
+    def do_PATCH(self) -> None:
+        self._handle()
 
 
 def make_server(
     registry: Registry,
     host: str = "127.0.0.1",
     port: int = 8088,
-    sink: Optional[AlertSink] = None,
+    sink: AlertSink | None = None,
     public_dashboard: bool = False,
     trust_proxy: bool = False,
 ) -> TripwireServer:

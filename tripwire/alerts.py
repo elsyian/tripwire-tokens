@@ -8,7 +8,7 @@ import sys
 import threading
 import urllib.request
 from pathlib import Path
-from typing import Any, Dict, Optional, TextIO, Union
+from typing import Any, TextIO
 
 from tripwire.registry import Hit, Token
 
@@ -35,7 +35,7 @@ def _enable_windows_ansi() -> bool:
         return False
 
 
-def build_event(token: Token, hit: Hit) -> Dict[str, Any]:
+def build_event(token: Token, hit: Hit) -> dict[str, Any]:
     """Return the JSON event shape shared by the log file and the webhook."""
     return {
         "event": "tripwire.triggered",
@@ -59,10 +59,10 @@ class AlertSink:
 
     def __init__(
         self,
-        log_path: Optional[Union[str, Path]] = None,
-        webhook: Optional[str] = None,
-        stream: Optional[TextIO] = None,
-        color: Optional[bool] = None,
+        log_path: str | Path | None = None,
+        webhook: str | None = None,
+        stream: TextIO | None = None,
+        color: bool | None = None,
         webhook_timeout: float = 5.0,
     ) -> None:
         self.log_path = Path(log_path) if log_path else None
@@ -70,14 +70,16 @@ class AlertSink:
         self.stream = stream if stream is not None else sys.stdout
         if color is None:
             color = (
-                hasattr(self.stream, "isatty") and self.stream.isatty()
-                and "NO_COLOR" not in os.environ and _enable_windows_ansi()
+                hasattr(self.stream, "isatty")
+                and self.stream.isatty()
+                and "NO_COLOR" not in os.environ
+                and _enable_windows_ansi()
             )
         self.color = bool(color)
         self.webhook_timeout = webhook_timeout
         self._lock = threading.Lock()
 
-    def emit(self, token: Token, hit: Hit) -> Dict[str, Any]:
+    def emit(self, token: Token, hit: Hit) -> dict[str, Any]:
         """Dispatch an alert for ``hit`` and return the event dict."""
         event = build_event(token, hit)
         self._print(event)
@@ -89,7 +91,7 @@ class AlertSink:
             threading.Thread(target=self._post, args=(event,), daemon=True).start()
         return event
 
-    def _print(self, event: Dict[str, Any]) -> None:
+    def _print(self, event: dict[str, Any]) -> None:
         tok = event["token"]
         head = f"[ALERT] {tok['kind']} token '{tok['label']}' ({tok['id']}) triggered"
         tail = f"  {event['ts']}  from {event['source_ip'] or '-'}  {event['method']} {event['request_path']}"
@@ -97,7 +99,8 @@ class AlertSink:
         ua = f"  ua: {event['user_agent']}" if event["user_agent"] else ""
         if self.color:
             text = f"{_RED}{head}{_RESET}\n{_YELLOW}{tail}{_RESET}" + (
-                f"\n{_DIM}{(extra + ua).strip()}{_RESET}" if (extra or ua) else "")
+                f"\n{_DIM}{(extra + ua).strip()}{_RESET}" if (extra or ua) else ""
+            )
         else:
             text = head + "\n" + tail + (("\n  " + (extra + ua).strip()) if (extra or ua) else "")
         with self._lock:
@@ -108,7 +111,7 @@ class AlertSink:
                 enc = getattr(self.stream, "encoding", None) or "ascii"
                 self.stream.write(text.encode(enc, "replace").decode(enc) + "\n")
 
-    def _post(self, event: Dict[str, Any]) -> None:
+    def _post(self, event: dict[str, Any]) -> None:
         assert self.webhook
         req = urllib.request.Request(
             self.webhook,

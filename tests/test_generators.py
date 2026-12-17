@@ -72,10 +72,12 @@ class GeneratorTests(unittest.TestCase):
             self.assertIn('r:link="rIdTw1"', zf.read("word/document.xml").decode())
 
     def test_xlsx_contains_token_url(self) -> None:
-        made = gen.make_xlsx(self.reg, "finance", base_url=BASE, output=self.dir / "Budget.xlsx",
-                             title="FY27 Budget")
-        self._assert_valid_ooxml(self.dir / "Budget.xlsx", "xl/drawings/_rels/drawing1.xml.rels",
-                                 made.token.id)
+        made = gen.make_xlsx(
+            self.reg, "finance", base_url=BASE, output=self.dir / "Budget.xlsx", title="FY27 Budget"
+        )
+        self._assert_valid_ooxml(
+            self.dir / "Budget.xlsx", "xl/drawings/_rels/drawing1.xml.rels", made.token.id
+        )
 
     def test_office_requires_output(self) -> None:
         with self.assertRaises(ValueError):

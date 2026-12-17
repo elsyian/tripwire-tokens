@@ -17,11 +17,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from tripwire.alerts import AlertSink  # noqa: E402
-from tripwire.cli import main as cli  # noqa: E402
-from tripwire.listener import make_server, serve_in_thread  # noqa: E402
-from tripwire.registry import Registry  # noqa: E402
-from tripwire.watcher import Watcher  # noqa: E402
+from tripwire.alerts import AlertSink
+from tripwire.cli import main as cli
+from tripwire.listener import make_server, serve_in_thread
+from tripwire.registry import Registry
+from tripwire.watcher import Watcher
 
 
 def request(url: str, headers: dict) -> int:
@@ -51,28 +51,94 @@ def main() -> None:
         base = server.url
 
         step("1. plant some decoys")
-        cli(["--db", db, "make", "url", "--label", "IT wiki - VPN notes", "--base-url", base,
-             "-o", str(decoys / "vpn-notes.html")])
-        cli(["--db", db, "make", "aws-creds", "--label", "jump box ~/.aws", "--base-url", base,
-             "-o", str(decoys / "credentials")])
-        cli(["--db", db, "make", "api-key", "--label", "billing service .env", "--base-url", base,
-             "-o", str(decoys / ".env")])
-        cli(["--db", db, "make", "docx", "--label", "HR share", "--title", "Salary Review 2027",
-             "--base-url", base, "-o", str(decoys / "Salary Review 2027.docx")])
+        cli(
+            [
+                "--db",
+                db,
+                "make",
+                "url",
+                "--label",
+                "IT wiki - VPN notes",
+                "--base-url",
+                base,
+                "-o",
+                str(decoys / "vpn-notes.html"),
+            ]
+        )
+        cli(
+            [
+                "--db",
+                db,
+                "make",
+                "aws-creds",
+                "--label",
+                "jump box ~/.aws",
+                "--base-url",
+                base,
+                "-o",
+                str(decoys / "credentials"),
+            ]
+        )
+        cli(
+            [
+                "--db",
+                db,
+                "make",
+                "api-key",
+                "--label",
+                "billing service .env",
+                "--base-url",
+                base,
+                "-o",
+                str(decoys / ".env"),
+            ]
+        )
+        cli(
+            [
+                "--db",
+                db,
+                "make",
+                "docx",
+                "--label",
+                "HR share",
+                "--title",
+                "Salary Review 2027",
+                "--base-url",
+                base,
+                "-o",
+                str(decoys / "Salary Review 2027.docx"),
+            ]
+        )
         (decoys / "passwords.kdbx").write_bytes(os.urandom(256))
-        cli(["--db", db, "make", "file-watch", "--label", "KeePass decoy",
-             "-o", str(decoys / "passwords.kdbx")])
+        cli(
+            [
+                "--db",
+                db,
+                "make",
+                "file-watch",
+                "--label",
+                "KeePass decoy",
+                "-o",
+                str(decoys / "passwords.kdbx"),
+            ]
+        )
 
         tokens = {t.kind: t for t in reg.list_tokens()}
 
         step("2. an 'intruder' pokes around")
         request(f"{base}/t/{tokens['url'].id}", {"User-Agent": "Mozilla/5.0 (Windows NT 10.0) Edge/131"})
-        request(f"{base}/api/v1/invoices",
-                {"Authorization": f"Bearer {tokens['api-key'].secret}", "User-Agent": "python-requests/2.32"})
-        request(f"{base}/aws/", {
-            "Authorization": f"AWS4-HMAC-SHA256 Credential={tokens['aws-creds'].secret}/20261217/"
-                             "eu-west-2/sts/aws4_request, SignedHeaders=host, Signature=00",
-            "User-Agent": "aws-cli/2.17.0"})
+        request(
+            f"{base}/api/v1/invoices",
+            {"Authorization": f"Bearer {tokens['api-key'].secret}", "User-Agent": "python-requests/2.32"},
+        )
+        request(
+            f"{base}/aws/",
+            {
+                "Authorization": f"AWS4-HMAC-SHA256 Credential={tokens['aws-creds'].secret}/20261217/"
+                "eu-west-2/sts/aws4_request, SignedHeaders=host, Signature=00",
+                "User-Agent": "aws-cli/2.17.0",
+            },
+        )
         request(f"{base}/t/{tokens['docx'].id}.gif", {"User-Agent": "Microsoft Office Word 2016"})
         with open(decoys / "passwords.kdbx", "ab") as fh:
             fh.write(b"tamper")

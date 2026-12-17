@@ -13,16 +13,16 @@ from __future__ import annotations
 import secrets
 import string
 import zipfile
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable, Dict, List, Optional, Union
 from xml.sax.saxutils import escape, quoteattr
 
 from tripwire.registry import Registry, Token, utc_now
 from tripwire.watcher import snapshot
 
 DEFAULT_BASE_URL = "http://127.0.0.1:8088"
-PathLike = Union[str, Path]
+PathLike = str | Path
 
 
 @dataclass
@@ -30,8 +30,8 @@ class MadeToken:
     """Result of running a generator."""
 
     token: Token
-    files: List[Path] = field(default_factory=list)
-    notes: List[str] = field(default_factory=list)
+    files: list[Path] = field(default_factory=list)
+    notes: list[str] = field(default_factory=list)
 
 
 def token_url(base_url: str, token_id: str, suffix: str = "") -> str:
@@ -49,7 +49,7 @@ def _write(path: Path, text: str) -> Path:
     return path
 
 
-def _watch_meta(path: Path) -> Dict[str, object]:
+def _watch_meta(path: Path) -> dict[str, object]:
     """Baseline metadata that lets ``tripwire watch`` monitor a generated file too."""
     return {"watch": True, "baseline": snapshot(path, with_hash=True)}
 
@@ -94,7 +94,7 @@ def make_url(
     registry: Registry,
     label: str,
     base_url: str = DEFAULT_BASE_URL,
-    output: Optional[PathLike] = None,
+    output: PathLike | None = None,
 ) -> MadeToken:
     """Create a URL token, optionally wrapped as ``.html``, ``.url`` or ``.md``.
 
@@ -125,7 +125,7 @@ def make_url(
     return made
 
 
-def _record_path(registry: Registry, token: Token, path: Path, meta: Optional[Dict[str, object]] = None) -> None:
+def _record_path(registry: Registry, token: Token, path: Path, meta: dict[str, object] | None = None) -> None:
     """Attach the planted file's location (and optional watch baseline) to a token."""
     token.path = str(path.resolve())
     if meta:
@@ -140,7 +140,7 @@ _AWS_ID_ALPHABET = string.ascii_uppercase + "234567"
 _AWS_SECRET_ALPHABET = string.ascii_letters + string.digits + "+/"
 
 
-def fake_aws_keypair() -> "tuple[str, str]":
+def fake_aws_keypair() -> tuple[str, str]:
     """Return a random (access key id, secret) pair in AWS *format* only."""
     return "AKIA" + _random(_AWS_ID_ALPHABET, 16), _random(_AWS_SECRET_ALPHABET, 40)
 
@@ -149,7 +149,7 @@ def make_aws_creds(
     registry: Registry,
     label: str,
     base_url: str = DEFAULT_BASE_URL,
-    output: Optional[PathLike] = None,
+    output: PathLike | None = None,
     profile: str = "default",
 ) -> MadeToken:
     """Create a decoy ``~/.aws/credentials``-style file.
@@ -160,17 +160,18 @@ def make_aws_creds(
     """
     key_id, secret_key = fake_aws_keypair()
     endpoint = f"{base_url.rstrip('/')}/aws/"
-    token = registry.create_token("aws-creds", label, secret=key_id,
-                                  meta={"endpoint": endpoint})
-    made = MadeToken(token, notes=[f"access key id: {key_id}",
-                                   f"decoy endpoint: {endpoint}"])
+    token = registry.create_token("aws-creds", label, secret=key_id, meta={"endpoint": endpoint})
+    made = MadeToken(token, notes=[f"access key id: {key_id}", f"decoy endpoint: {endpoint}"])
     if output:
-        path = _write(Path(output), (
-            f"[{profile}]\n"
-            f"aws_access_key_id = {key_id}\n"
-            f"aws_secret_access_key = {secret_key}\n"
-            f"region = eu-west-2\n"
-        ))
+        path = _write(
+            Path(output),
+            (
+                f"[{profile}]\n"
+                f"aws_access_key_id = {key_id}\n"
+                f"aws_secret_access_key = {secret_key}\n"
+                f"region = eu-west-2\n"
+            ),
+        )
         made.files.append(path)
         _record_path(registry, token, path, _watch_meta(path))
     return made
@@ -183,7 +184,7 @@ def make_api_key(
     registry: Registry,
     label: str,
     base_url: str = DEFAULT_BASE_URL,
-    output: Optional[PathLike] = None,
+    output: PathLike | None = None,
     prefix: str = "sk_int_",
 ) -> MadeToken:
     """Create a decoy API key in a ``.env``-style config file.
@@ -197,12 +198,15 @@ def make_api_key(
     token = registry.create_token("api-key", label, secret=api_key, meta={"endpoint": api_base})
     made = MadeToken(token, notes=[f"api key: {api_key}", f"decoy endpoint: {api_base}"])
     if output:
-        path = _write(Path(output), (
-            "# Internal billing service - production\n"
-            f"BILLING_API_BASE={api_base}\n"
-            f"BILLING_API_KEY={api_key}\n"
-            "BILLING_TIMEOUT_SECONDS=30\n"
-        ))
+        path = _write(
+            Path(output),
+            (
+                "# Internal billing service - production\n"
+                f"BILLING_API_BASE={api_base}\n"
+                f"BILLING_API_KEY={api_key}\n"
+                "BILLING_TIMEOUT_SECONDS=30\n"
+            ),
+        )
         made.files.append(path)
         _record_path(registry, token, path, _watch_meta(path))
     return made
@@ -220,7 +224,8 @@ def _core_props(title: str) -> str:
     now = utc_now().replace("+00:00", "Z")
     return (
         _XML_DECL
-        + '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" '
+        + "<cp:coreProperties "
+        'xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" '
         'xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" '
         'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">'
         f"<dc:title>{escape(title)}</dc:title><dc:creator>Finance</dc:creator>"
@@ -232,8 +237,7 @@ def _core_props(title: str) -> str:
 
 def _root_rels(main_part: str) -> str:
     return (
-        _XML_DECL
-        + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        _XML_DECL + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
         f'<Relationship Id="rId1" Type="{_NS_R}/officeDocument" Target="{main_part}"/>'
         '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/'
         'metadata/core-properties" Target="docProps/core.xml"/>'
@@ -243,26 +247,21 @@ def _root_rels(main_part: str) -> str:
 
 def _external_image_rels(url: str) -> str:
     return (
-        _XML_DECL
-        + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        _XML_DECL + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
         f'<Relationship Id="rIdTw1" Type="{_REL_IMAGE}" Target={quoteattr(url)} TargetMode="External"/>'
         "</Relationships>"
     )
 
 
-_PIC_BODY = (
-    '<a:blip r:link="rIdTw1"/><a:stretch><a:fillRect/></a:stretch>'
-)
+_PIC_BODY = '<a:blip r:link="rIdTw1"/><a:stretch><a:fillRect/></a:stretch>'
 _PIC_SPPR = (
     '<a:xfrm><a:off x="0" y="0"/><a:ext cx="9525" cy="9525"/></a:xfrm>'
     '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>'
 )
 
 
-def _docx_document(title: str, paragraphs: List[str]) -> str:
-    paras = "".join(
-        f"<w:p><w:r><w:t xml:space=\"preserve\">{escape(p)}</w:t></w:r></w:p>" for p in paragraphs
-    )
+def _docx_document(title: str, paragraphs: list[str]) -> str:
+    paras = "".join(f'<w:p><w:r><w:t xml:space="preserve">{escape(p)}</w:t></w:r></w:p>' for p in paragraphs)
     drawing = (
         '<w:p><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0">'
         '<wp:extent cx="9525" cy="9525"/><wp:docPr id="1" name="Picture 1"/>'
@@ -272,8 +271,7 @@ def _docx_document(title: str, paragraphs: List[str]) -> str:
         "</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>"
     )
     return (
-        _XML_DECL
-        + '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" '
+        _XML_DECL + '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" '
         f'xmlns:r="{_NS_R}" '
         'xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" '
         'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '
@@ -292,8 +290,7 @@ def write_docx(path: PathLike, url: str, title: str) -> Path:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     content_types = (
-        _XML_DECL
-        + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+        _XML_DECL + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
         '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
         '<Default Extension="xml" ContentType="application/xml"/>'
         '<Override PartName="/word/document.xml" ContentType="application/'
@@ -322,8 +319,7 @@ def write_xlsx(path: PathLike, url: str, title: str) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     ct = "application/vnd.openxmlformats-officedocument"
     content_types = (
-        _XML_DECL
-        + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+        _XML_DECL + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
         '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
         '<Default Extension="xml" ContentType="application/xml"/>'
         f'<Override PartName="/xl/workbook.xml" ContentType="{ct}.spreadsheetml.sheet.main+xml"/>'
@@ -334,13 +330,11 @@ def write_xlsx(path: PathLike, url: str, title: str) -> Path:
         "</Types>"
     )
     workbook = (
-        _XML_DECL
-        + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+        _XML_DECL + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
         f'xmlns:r="{_NS_R}"><sheets><sheet name="Summary" sheetId="1" r:id="rId1"/></sheets></workbook>'
     )
     workbook_rels = (
-        _XML_DECL
-        + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        _XML_DECL + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
         f'<Relationship Id="rId1" Type="{_NS_R}/worksheet" Target="worksheets/sheet1.xml"/>'
         "</Relationships>"
     )
@@ -358,13 +352,11 @@ def write_xlsx(path: PathLike, url: str, title: str) -> Path:
         )
         sheet_rows.append(f'<row r="{r}">{cells}</row>')
     sheet = (
-        _XML_DECL
-        + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+        _XML_DECL + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
         f'xmlns:r="{_NS_R}"><sheetData>{"".join(sheet_rows)}</sheetData><drawing r:id="rId1"/></worksheet>'
     )
     sheet_rels = (
-        _XML_DECL
-        + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        _XML_DECL + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
         f'<Relationship Id="rId1" Type="{_NS_R}/drawing" Target="../drawings/drawing1.xml"/>'
         "</Relationships>"
     )
@@ -397,8 +389,8 @@ def _make_office(kind: str, writer: Callable[[PathLike, str, str], Path]):
         registry: Registry,
         label: str,
         base_url: str = DEFAULT_BASE_URL,
-        output: Optional[PathLike] = None,
-        title: Optional[str] = None,
+        output: PathLike | None = None,
+        title: str | None = None,
     ) -> MadeToken:
         if not output:
             raise ValueError(f"{kind} tokens need an output path (-o)")
@@ -406,8 +398,11 @@ def _make_office(kind: str, writer: Callable[[PathLike, str, str], Path]):
         url = token_url(base_url, token.id, ".gif")
         path = writer(output, url, title or label)
         _record_path(registry, token, path)
-        return MadeToken(token, [path], [f"embedded URL: {url}",
-                                         "best-effort: Office may block or prompt for external content"])
+        return MadeToken(
+            token,
+            [path],
+            [f"embedded URL: {url}", "best-effort: Office may block or prompt for external content"],
+        )
 
     make.__name__ = f"make_{kind}"
     make.__doc__ = f"Create a decoy .{kind} that references its token URL as an external image."

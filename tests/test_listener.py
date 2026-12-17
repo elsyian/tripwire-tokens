@@ -89,8 +89,10 @@ class ListenerTests(unittest.TestCase):
 
     def test_aws_sigv4_key_is_detected(self) -> None:
         made = gen.make_aws_creds(self.reg, "jump box", base_url=self.base)
-        auth = (f"AWS4-HMAC-SHA256 Credential={made.token.secret}/20261217/eu-west-2/sts/aws4_request, "
-                "SignedHeaders=host;x-amz-date, Signature=00")
+        auth = (
+            f"AWS4-HMAC-SHA256 Credential={made.token.secret}/20261217/eu-west-2/sts/aws4_request, "
+            "SignedHeaders=host;x-amz-date, Signature=00"
+        )
         status, body, _ = self._req("/aws/", {"Authorization": auth}, method="POST")
         self.assertEqual(status, 403)
         self.assertIn(b"InvalidClientTokenId", body)
@@ -116,7 +118,9 @@ class ListenerTests(unittest.TestCase):
 class SecretExtractionTests(unittest.TestCase):
     def test_basic_auth_and_query(self) -> None:
         basic = base64.b64encode(b"svc:hunter2").decode()
-        found = candidate_secrets({"Authorization": f"Basic {basic}"}, "api_key=abc&X-Amz-Credential=AKIAXX/2026")
+        found = candidate_secrets(
+            {"Authorization": f"Basic {basic}"}, "api_key=abc&X-Amz-Credential=AKIAXX/2026"
+        )
         self.assertEqual(found, ["svc", "hunter2", "abc", "AKIAXX"])
 
 
@@ -124,13 +128,13 @@ class WebhookTests(unittest.TestCase):
     """The webhook receiver is itself a tripwire listener on loopback - no external network."""
 
     def test_webhook_posts_json(self) -> None:
-        from http.server import BaseHTTPRequestHandler, HTTPServer
         import threading
+        from http.server import BaseHTTPRequestHandler, HTTPServer
 
         received = []
 
         class Receiver(BaseHTTPRequestHandler):
-            def do_POST(self) -> None:  # noqa: N802
+            def do_POST(self) -> None:
                 received.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
                 self.send_response(204)
                 self.end_headers()
@@ -144,8 +148,9 @@ class WebhookTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             reg = Registry(Path(tmp) / "t.db")
             tok = reg.create_token("url", "hooked")
-            sink = AlertSink(webhook=f"http://127.0.0.1:{hook.server_address[1]}/hook",
-                             stream=io.StringIO(), color=False)
+            sink = AlertSink(
+                webhook=f"http://127.0.0.1:{hook.server_address[1]}/hook", stream=io.StringIO(), color=False
+            )
             sink.emit(tok, reg.record_hit(tok.id, source_ip="10.1.1.1"))
             deadline = time.time() + 5
             while not received and time.time() < deadline:
