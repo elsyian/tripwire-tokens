@@ -2,7 +2,7 @@
 # Minimal, non-root image for the tripwire listener.
 #   docker build -t tripwire-tokens .
 #   docker run -d --name tripwire -p 8088:8088 -v tripwire-data:/data tripwire-tokens
-FROM python:3.12-slim
+FROM python:3.15-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
