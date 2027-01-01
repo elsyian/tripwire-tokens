@@ -57,7 +57,8 @@ SYSLOG_MAX_BYTES = 2048  # RFC 5426: receivers SHOULD accept 2048-byte datagrams
 
 def _enable_windows_ansi() -> bool:
     """Best-effort: switch the Windows console into VT mode so ANSI colours render."""
-    if os.name != "nt":
+    # sys.platform rather than os.name: type checkers use it to skip Windows-only APIs.
+    if sys.platform != "win32":
         return True
     try:  # pragma: no cover - depends on host console
         import ctypes
